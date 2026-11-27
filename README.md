@@ -22,15 +22,3 @@
 
 ## Autor | Author
 Piotr Rogala
-
-## Sessionize profile status
-
-Updated: 2026-11-27. The Sessionize section of `brand.html` displays the last
-successful synchronization beside the profile heading. The date is shown in
-Warsaw time (CET/CEST), with UTC stored in the `<time>` element's `datetime`
-attribute. It is refreshed even when the profile content has not changed.
-Failed synchronization leaves the previous profile and timestamp intact.
-
-The weekly automation lives on `main`; this `gh-pages` branch holds the website.
-See the [automation runbook](https://github.com/RogalaPiotr/JustCloudWeb/blob/main/README.md#sessionize-profile-synchronization)
-for requirements, deployment order, verification, and rollback.
