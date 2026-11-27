@@ -3,6 +3,8 @@ from bs4 import BeautifulSoup
 import re
 import os
 import sys
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 # Configuration
 URL = "https://sessionize.com/piotr-rogala/"
@@ -13,7 +15,7 @@ GITHUB_TOKEN = os.getenv('GITHUB_TOKEN', '')
 def get_sessionize_data():
     print(f"Fetching profile from {URL}...")
     try:
-        response = requests.get(URL)
+        response = requests.get(URL, timeout=30)
         response.raise_for_status()
     except requests.exceptions.RequestException:
         print("Error: Failed to fetch sessionize profile")
@@ -152,6 +154,9 @@ def get_gh_pages_file():
     return content, response.json()['sha']
 
 def update_file(data):
+    if not data.get('fullName', '').strip() or not data.get('bio', '').strip():
+        raise ValueError("Sessionize response is missing the speaker name or biography")
+
     # Get file from gh-pages branch
     file_sha = None
     try:
@@ -229,6 +234,17 @@ def update_file(data):
     match = re.search(pattern, content)
     if match:
         new_content = content[:match.start(1)] + "const sessionizeData = " + new_obj_str + ";" + content[match.end():]
+
+        synced_at = datetime.now(timezone.utc)
+        timestamp = synced_at.isoformat().replace('+00:00', 'Z')
+        display_time = synced_at.astimezone(ZoneInfo('Europe/Warsaw')).strftime('%d.%m.%Y, %H:%M:%S %Z')
+        new_content, timestamp_count = re.subn(
+            r'<time id="sessionize-last-updated"[^>]*>[^<]*</time>',
+            f'<time id="sessionize-last-updated" datetime="{timestamp}">{display_time}</time>',
+            new_content,
+        )
+        if timestamp_count != 1:
+            raise ValueError("Expected exactly one Sessionize synchronization timestamp in brand.html")
         
         # Only write if content changed
         if new_content != content:

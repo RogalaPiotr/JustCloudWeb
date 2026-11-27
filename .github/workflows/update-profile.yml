@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  pages: write
 
 jobs:
   update-profile:
@@ -28,8 +29,7 @@ jobs:
           fetch-depth: 0
 
       - name: Copy brand.html from gh-pages
-        run: |
-          mkdir -p . && cp gh-pages-temp/brand.html . 2>/dev/null || true
+        run: cp gh-pages-temp/brand.html brand.html
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -51,10 +51,15 @@ jobs:
           git config --global user.email 'github-actions[bot]@users.noreply.github.com'
           cp ../brand.html .
 
-          if [[ -n $(git status -s) ]]; then
-            git add brand.html
-            git commit -m "chore: update Sessionize profile data [skip ci]"
+          git add brand.html
+          if ! git diff --cached --quiet -- brand.html; then
+            git commit -m "chore: sync Sessionize profile and timestamp [skip ci]"
             git push origin gh-pages
           else
             echo "No changes to commit"
           fi
+
+      - name: Request GitHub Pages build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
